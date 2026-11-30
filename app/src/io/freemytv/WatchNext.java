@@ -71,6 +71,7 @@ final class WatchNext {
     }
 
     static boolean allowed(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;   // Watch Next is Android 8+
         return c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED;
     }
 
@@ -108,6 +109,7 @@ final class WatchNext {
      * lists, plus any publishing right now. As {package, name}, sorted by name, without Free My TV.
      */
     static List<String[]> sources(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return new ArrayList<>();   // Watch Next is Android 8+
         Set<String> pkgs = new HashSet<>();
         PackageManager pm = c.getPackageManager();
         try {

@@ -609,7 +609,7 @@ final class HomeMode {
             busy(c, Capabilities.screensaver(c) ? Ui.tr("Switching the home screen and screensaver…")
                     : Ui.tr("Switching the home screen…"));
             Watchdog.clear(c);
-            check(adb.shell("cmd package set-home-activity " + HOME_ACTIVITY), "Success",
+            check(setHomeActivity(adb, HOME_ACTIVITY), "Success",
                     Ui.tr("Android didn't accept the new home screen"));
             if (Config.SCREENSAVER) adb.shell("settings put secure screensaver_components " + DREAM);
             boolean jmOurs = !jm || setJmHome(adb, PKG);
@@ -779,12 +779,12 @@ final class HomeMode {
         if (home.isEmpty() && adb.shell("pm path " + packageOf(GOOGLE_HOME)).contains("package:")) home = GOOGLE_HOME;
         if (!home.isEmpty()) {
             adb.shell("pm enable " + packageOf(home));
-            if (adb.shell("cmd package set-home-activity '" + home + "'").contains("Success")) return true;
+            if (setHomeActivity(adb, home).contains("Success")) return true;
         }
         String stock = stockHome(adb);
         if (stock != null && !stock.equals(home)) {
             adb.shell("pm enable " + packageOf(stock));
-            if (adb.shell("cmd package set-home-activity '" + stock + "'").contains("Success")) return true;
+            if (setHomeActivity(adb, stock).contains("Success")) return true;
         }
         adb.shell("cmd role remove-role-holder --user 0 android.app.role.HOME " + PKG);
         return !homeHolder(adb).contains(PKG);
@@ -1040,7 +1040,7 @@ final class HomeMode {
                     }
                 }
                 if (!reverted && !homeHolder(adb).contains(PKG)) {
-                    adb.shell("cmd package set-home-activity " + HOME_ACTIVITY);
+                    setHomeActivity(adb, HOME_ACTIVITY);
                     fixed.add(Ui.tr("the home screen"));
                 }
                 wakeWatch(adb, !reverted);   // again after a restart, which ends it (running already: left alone)
@@ -1313,6 +1313,15 @@ final class HomeMode {
             save(c, latest);
         }
         return adb;
+    }
+
+    /**
+     * Sets the default home; "Success" when Android took it, else what it said. Android 8 and newer print "Success".
+     * Android 7.0 prints nothing when it works and its `cmd` always exits 0, so there only silence means it took.
+     */
+    private static String setHomeActivity(Adb adb, String component) throws IOException {
+        String out = adb.shell("cmd package set-home-activity '" + component + "'").trim();
+        return out.contains("Success") || (Build.VERSION.SDK_INT < 26 && out.isEmpty()) ? "Success" : out;
     }
 
     private static void check(String output, String expected, String error) throws IOException {

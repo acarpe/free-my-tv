@@ -88,17 +88,34 @@ final class Ui {
 
     /** Inter at an optical size (14 = text, 32 = display) and weight; the system font if the file is missing. */
     private static Typeface font(AssetManager a, int opticalSize, int weight) {
-        if (has(a, FONT)) {
+        if (has(a, FONT) && Build.VERSION.SDK_INT >= 26) {
             try {
-                Typeface t = new Typeface.Builder(a, FONT)
-                        .setFontVariationSettings("'opsz' " + opticalSize + ", 'wght' " + weight).build();
+                Typeface t = Variable.create(a, opticalSize, weight);
                 if (t != null) return t;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        // Android 7: no font variations. Inter at its default instance, bold made by the system from 600 up.
+        if (has(a, FONT) && Build.VERSION.SDK_INT < 26) {
+            try {
+                if (legacyInter == null) legacyInter = Typeface.createFromAsset(a, FONT);
+                return weight >= 600 ? Typeface.create(legacyInter, Typeface.BOLD) : legacyInter;
             } catch (RuntimeException ignored) {
             }
         }
         // Typeface.create(family, weight, italic) is Android 9+; Android 8 only has regular and bold.
         if (Build.VERSION.SDK_INT >= 28) return Weighted.create(weight);
         return Typeface.create(Typeface.DEFAULT, weight >= 600 ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
+    private static Typeface legacyInter;   // Android 7: the font file as it is, without variations
+
+    /** Only this class touches the Android 8 font call, so Ui itself still verifies on Android 7. */
+    private static final class Variable {
+        static Typeface create(AssetManager a, int opticalSize, int weight) {
+            return new Typeface.Builder(a, FONT)
+                    .setFontVariationSettings("'opsz' " + opticalSize + ", 'wght' " + weight).build();
+        }
     }
 
     /** Only this class touches the Android 9 call, so Ui itself still verifies on Android 8 (like Recording.Node). */

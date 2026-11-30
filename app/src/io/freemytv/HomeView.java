@@ -449,8 +449,23 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
     };
 
+    /** Only this class touches Android 8 calls, so HomeView itself still verifies on Android 7 (like Ui.Weighted). */
+    private static final class Api26 {
+        static void registerNetwork(ConnectivityManager cm, ConnectivityManager.NetworkCallback cb, Handler h) {
+            cm.registerDefaultNetworkCallback(cb, h);
+        }
+
+        static void registerNotExported(Context c, BroadcastReceiver r, IntentFilter f) {
+            c.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);
+        }
+    }
+
     /** Wi-Fi or Ethernet, for the icon at the top; none when the TV has no network. */
     private void setNetwork(int type) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {   // Android 7 calls back on ConnectivityThread
+            handler.post(() -> setNetwork(type));
+            return;
+        }
         if (type == network) return;
         network = type;
         status.invalidate();
@@ -520,7 +535,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (connectivity != null && !networkRegistered) {
             try {
                 if (connectivity.getActiveNetwork() == null) setNetwork(0);
-                connectivity.registerDefaultNetworkCallback(networkCallback, handler);
+                if (Build.VERSION.SDK_INT >= 26) Api26.registerNetwork(connectivity, networkCallback, handler);
+                else connectivity.registerDefaultNetworkCallback(networkCallback);   // Android 7: no handler overload
                 networkRegistered = true;
             } catch (RuntimeException ignored) {
             }
@@ -538,7 +554,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             f.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
             f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
             try {
-                if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(deviceCallback, f, Context.RECEIVER_NOT_EXPORTED);
+                if (Build.VERSION.SDK_INT >= 33) Api26.registerNotExported(getContext(), deviceCallback, f);
                 else getContext().registerReceiver(deviceCallback, f);
                 devicesRegistered = true;
             } catch (RuntimeException ignored) {
@@ -554,7 +570,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             f.addAction(Intent.ACTION_MEDIA_REMOVED);
             f.addDataScheme("file");
             try {
-                if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(mediaCallback, f, Context.RECEIVER_NOT_EXPORTED);
+                if (Build.VERSION.SDK_INT >= 33) Api26.registerNotExported(getContext(), mediaCallback, f);
                 else getContext().registerReceiver(mediaCallback, f);
                 mediaRegistered = true;
             } catch (RuntimeException ignored) {

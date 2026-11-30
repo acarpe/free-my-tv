@@ -238,10 +238,18 @@ final class Backdrop {
 
     /** Copies it to GPU memory (cheap to draw; the process doesn't keep the pixels). */
     static Bitmap gpu(Bitmap b) {
-        Bitmap g = b.copy(Bitmap.Config.HARDWARE, false);
+        if (android.os.Build.VERSION.SDK_INT < 26) return b;   // Android 7: no hardware bitmaps, it stays as it is
+        Bitmap g = Hardware.copy(b);
         if (g == null) return b;
         b.recycle();
         return g;
+    }
+
+    /** Only this class touches the Android 8 bitmap config, so Backdrop itself still verifies on Android 7. */
+    private static final class Hardware {
+        static Bitmap copy(Bitmap b) {
+            return b.copy(Bitmap.Config.HARDWARE, false);
+        }
     }
 
     /** Blends with a near-black (the darkest gray of Apple's dark-mode backgrounds), keeping the photo's tint. */
