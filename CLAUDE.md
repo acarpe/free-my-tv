@@ -1,5 +1,9 @@
 # Free My TV: notes for Claude
 
+> **This is the `android7` branch of a fork:** the app runs on Android 7.0 here (minSdk 24, not 26 as below). Read
+> [ANDROID7.md](ANDROID7.md) before changing code or merging upstream: every Android 8 call needs a guard, and
+> `tools/check-android7.sh` must pass after `./build.sh`.
+
 A home screen for Google TV and Android TV that replaces the stock one, plus a settings app that switches between
 Free My TV and the TV's original home screen. A plain Android app in Java, built without Gradle by `build.sh`.
 LG TVs (webOS) and Samsung TVs (Tizen) get the same home screen as a web app: `web/`, packed by `webos/` and `tizen/`
